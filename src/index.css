@@ -1,0 +1,53 @@
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    font-family: 'Press Start 2P', cursive;
+  }
+}
+
+@layer components {
+  /* NES-style container box */
+  .nes-container {
+    @apply relative bg-black border-4 border-white p-6 shadow-xl;
+    box-shadow: 
+      -4px 0 0 0 black,
+      4px 0 0 0 black,
+      0 -4px 0 0 black,
+      0 4px 0 0 black;
+  }
+
+  .nes-btn {
+    @apply px-6 py-4 uppercase text-xs tracking-widest transition-transform active:scale-95;
+    image-rendering: pixelated;
+    box-shadow: inset -4px -4px 0px 0px rgba(0,0,0,0.2);
+  }
+  
+  .nes-btn-primary {
+    @apply bg-[#E70012] text-white border-4 border-white hover:bg-[#ff1a2c];
+  }
+  
+  .nes-btn-success {
+    @apply bg-[#009C3B] text-white border-4 border-white hover:bg-[#00c94d];
+  }
+
+  .pixel-text-shadow {
+    text-shadow: 2px 2px 0px #000;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 12px;
+}
+::-webkit-scrollbar-track {
+  background: #000;
+}
+::-webkit-scrollbar-thumb {
+  background: #E70012;
+  border: 2px solid #fff;
+}
