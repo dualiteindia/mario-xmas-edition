@@ -1,5 +1,12 @@
-import { EntityType, TILE_SIZE, GRAVITY, TERMINAL_VELOCITY, FRICTION, ACCELERATION, JUMP_FORCE, SCREEN_HEIGHT, MAX_SPEED } from './constants';
-import { TileType } from './constants';
+import {
+  EntityType,
+  TILE_SIZE,
+  GRAVITY,
+  TERMINAL_VELOCITY,
+  SCREEN_HEIGHT,
+  MAX_SPEED,
+} from "./constants";
+import { TileType } from "./constants";
 
 export abstract class Entity {
   x: number;
@@ -11,7 +18,7 @@ export abstract class Entity {
   type: EntityType;
   markedForDeletion: boolean = false;
   grounded: boolean = false;
-  
+
   onBlockHit?: (x: number, y: number) => void;
 
   constructor(x: number, y: number, type: EntityType) {
@@ -25,10 +32,10 @@ export abstract class Entity {
   }
 
   abstract update(dt: number, map: number[][], entities: Entity[]): void;
-  
+
   checkMapCollision(map: number[][]) {
     this.grounded = false;
-    
+
     // Horizontal
     this.x += this.vx;
     this.handleMapCollision(map, true);
@@ -48,21 +55,21 @@ export abstract class Entity {
       for (let x = startX; x <= endX; x++) {
         if (y < 0 || y >= map.length || x < 0) continue;
         const tile = map[y][x] || 0;
-        
+
         // Hazard Check
         if (tile === TileType.SPIKE && this.type === EntityType.PLAYER) {
-             if ((this as any).takeDamage) (this as any).takeDamage();
-             return;
+          if ((this as any).takeDamage) (this as any).takeDamage();
+          return;
         }
 
         // Pass-through tiles (Air, Scenery, Flags)
-        const isPassable = 
-            tile === TileType.AIR || 
-            tile === TileType.FLAG || 
-            tile === TileType.POLE || 
-            tile === TileType.SPIKE ||
-            tile === TileType.BG_TREE || 
-            tile === TileType.BG_MOUNTAIN;
+        const isPassable =
+          tile === TileType.AIR ||
+          tile === TileType.FLAG ||
+          tile === TileType.POLE ||
+          tile === TileType.SPIKE ||
+          tile === TileType.BG_TREE ||
+          tile === TileType.BG_MOUNTAIN;
 
         if (!isPassable) {
           if (horizontal) {
@@ -73,11 +80,13 @@ export abstract class Entity {
             if (this.vy > 0) {
               this.y = y * TILE_SIZE - this.height;
               this.grounded = true;
-            }
-            else if (this.vy < 0) {
+            } else if (this.vy < 0) {
               this.y = (y + 1) * TILE_SIZE;
               this.vy = 0;
-              if (this.onBlockHit && (tile === TileType.BRICK || tile === TileType.QUESTION)) {
+              if (
+                this.onBlockHit &&
+                (tile === TileType.BRICK || tile === TileType.QUESTION)
+              ) {
                 this.onBlockHit(x, y);
               }
             }
@@ -94,11 +103,11 @@ export class Player extends Entity {
   facingRight: boolean = true;
   isDead: boolean = false;
   invulnerableTimer: number = 0;
-  
+
   // Animation state
   animTimer: number = 0;
-  walkFrame: number = 0; 
-  
+  walkFrame: number = 0;
+
   // Events
   onDeath?: () => void;
   onDamage?: () => void;
@@ -112,13 +121,13 @@ export class Player extends Entity {
   update(dt: number, map: number[][], entities: Entity[]) {
     // Cooldowns
     if (this.invulnerableTimer > 0) {
-        this.invulnerableTimer -= dt;
+      this.invulnerableTimer -= dt;
     }
 
     if (this.isDead) {
-        this.y += this.vy;
-        this.vy += GRAVITY;
-        return;
+      this.y += this.vy;
+      this.vy += GRAVITY;
+      return;
     }
 
     // Cap speed
@@ -127,13 +136,13 @@ export class Player extends Entity {
 
     // Animation Logic
     if (Math.abs(this.vx) > 0.1 && this.grounded) {
-        this.animTimer += dt;
-        if (this.animTimer > 0.1) { 
-            this.walkFrame = (this.walkFrame + 1) % 3;
-            this.animTimer = 0;
-        }
+      this.animTimer += dt;
+      if (this.animTimer > 0.1) {
+        this.walkFrame = (this.walkFrame + 1) % 3;
+        this.animTimer = 0;
+      }
     } else {
-        this.walkFrame = 0;
+      this.walkFrame = 0;
     }
 
     this.vy += GRAVITY;
@@ -142,44 +151,44 @@ export class Player extends Entity {
     this.checkMapCollision(map);
 
     // Entity Collision
-    entities.forEach(e => {
+    entities.forEach((e) => {
       if (e === this || e.markedForDeletion) return;
-      
+
       if (this.checkOverlap(e)) {
         if (e.type === EntityType.GOOMBA) {
           if (this.vy > 0 && this.y + this.height < e.y + e.height / 2 + 5) {
-             e.markedForDeletion = true;
-             this.vy = -4; // Small bounce
+            e.markedForDeletion = true;
+            this.vy = -4; // Small bounce
           } else {
-             this.takeDamage();
+            this.takeDamage();
           }
         }
       }
     });
-    
+
     if (this.y > SCREEN_HEIGHT + TILE_SIZE) {
-        this.takeDamage();
+      this.takeDamage();
     }
   }
-  
+
   takeDamage() {
-      if (this.isDead || this.invulnerableTimer > 0) return;
-      
-      if (this.onDamage) this.onDamage();
-      
-      // Note: Actual death logic (lives check) is handled by Engine via onDamage callback
-      // We just set a temporary invulnerability here to prevent multi-frame hits
-      this.invulnerableTimer = 2.0; 
-      
-      // Bounce back slightly
-      this.vy = -4;
-      this.vx = this.facingRight ? -3 : 3;
+    if (this.isDead || this.invulnerableTimer > 0) return;
+
+    if (this.onDamage) this.onDamage();
+
+    // Note: Actual death logic (lives check) is handled by Engine via onDamage callback
+    // We just set a temporary invulnerability here to prevent multi-frame hits
+    this.invulnerableTimer = 2.0;
+
+    // Bounce back slightly
+    this.vy = -4;
+    this.vx = this.facingRight ? -3 : 3;
   }
-  
+
   die() {
-      this.isDead = true;
-      this.vy = -8;
-      if (this.onDeath) this.onDeath();
+    this.isDead = true;
+    this.vy = -8;
+    if (this.onDeath) this.onDeath();
   }
 
   checkOverlap(other: Entity): boolean {
@@ -204,34 +213,34 @@ export class Goomba extends Entity {
 
     const prevVx = this.vx;
     this.checkMapCollision(map);
-    
+
     if (this.vx === 0 && prevVx !== 0) {
       this.vx = -prevVx;
     }
-    
+
     if (this.y > SCREEN_HEIGHT + TILE_SIZE) {
-        this.markedForDeletion = true;
+      this.markedForDeletion = true;
     }
   }
 }
 
 export class Particle extends Entity {
-    life: number = 1.0; 
-    spriteName: string;
-    
-    constructor(x: number, y: number, spriteName: string = 'coin') {
-        super(x, y, EntityType.PARTICLE);
-        this.spriteName = spriteName;
-        this.vy = -5;
-        this.vx = 0;
-        this.width = TILE_SIZE;
-        this.height = TILE_SIZE;
-    }
+  life: number = 1.0;
+  spriteName: string;
 
-    update(dt: number) {
-        this.y += this.vy;
-        this.vy += GRAVITY * 0.5;
-        this.life -= dt;
-        if (this.life <= 0) this.markedForDeletion = true;
-    }
+  constructor(x: number, y: number, spriteName: string = "coin") {
+    super(x, y, EntityType.PARTICLE);
+    this.spriteName = spriteName;
+    this.vy = -5;
+    this.vx = 0;
+    this.width = TILE_SIZE;
+    this.height = TILE_SIZE;
+  }
+
+  update(dt: number) {
+    this.y += this.vy;
+    this.vy += GRAVITY * 0.5;
+    this.life -= dt;
+    if (this.life <= 0) this.markedForDeletion = true;
+  }
 }
